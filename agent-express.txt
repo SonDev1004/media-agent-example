@@ -1,0 +1,89 @@
+import express from 'express';
+import { spawn } from 'child_process';
+import fs from 'fs';
+import path from 'path';
+
+const app = express();
+app.use(express.json());
+
+const procs = new Map();
+const NODE_ID = "media-1";
+const CONTROL_API = "http://localhost:3000/api/heartbeat";
+const STREAM_ROOT = path.resolve("./streams");
+
+// ensure root
+if (!fs.existsSync(STREAM_ROOT)) {
+    fs.mkdirSync(STREAM_ROOT, { recursive: true });
+}
+
+function startStream(id, rtsp) {
+    if (procs.has(id)) return;
+
+    const dir = path.join(STREAM_ROOT, id);
+    fs.mkdirSync(dir, { recursive: true });
+
+    const out = path.join(dir, "index.m3u8");
+
+    const args = [
+        "-rtsp_transport", "tcp",
+        "-fflags", "+genpts",
+        "-use_wallclock_as_timestamps", "1",
+        "-i", rtsp,
+        "-c:v", "copy",
+        "-c:a", "aac",
+        "-f", "hls",
+        "-hls_time", "4",
+        "-hls_list_size", "10",
+        "-hls_flags", "delete_segments+append_list",
+        out
+    ];
+
+    const p = spawn("ffmpeg", args, { stdio: ["ignore", "ignore", "pipe"] });
+
+    p.stderr.on("data", d => console.log(`[${id}] ${d.toString()}`));
+    p.on("exit", () => procs.delete(id));
+
+    procs.set(id, p);
+}
+
+function stopStream(id) {
+    const p = procs.get(id);
+    if (!p) return;
+
+    p.kill("SIGTERM");
+    procs.delete(id);
+}
+
+app.get("/test", (req, res) => {
+    res.json({ ok: true, procs: Array.from(procs.keys()) });
+});
+
+app.post("/start", (req, res) => {
+    const { id, rtsp } = req.body;
+    startStream(id, rtsp);
+    res.json({ ok: true });
+});
+
+app.post("/stop", (req, res) => {
+    stopStream(req.body.id);
+    res.json({ ok: true });
+});
+
+setInterval(async () => {
+    try {
+        await fetch(CONTROL_API, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                nodeId: NODE_ID,
+                streams: Array.from(procs.keys())
+            })
+        });
+    } catch (e) {
+        console.error("heartbeat error", e.message);
+    }
+}, 5000);
+
+app.listen(3000, () => {
+    console.log("Agent listening on port 3000");
+});

@@ -1,0 +1,48 @@
+{
+  "compilerOptions": {
+    // Output settings
+    "rootDir": "./src",
+    "outDir": "./dist",
+
+    // Module settings
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "target": "ES2022",
+
+    // Type and lib settings
+    "types": ["node"],
+    "esModuleInterop": true,
+
+    // Path alias
+    "baseUrl": ".",
+    "paths": {
+      "~/*": ["src/*"]
+    },
+
+    // Output options
+    "sourceMap": true,
+    "declaration": true,
+    "declarationMap": true,
+
+    // Strictness
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+
+    // Module options
+    "jsx": "react-jsx",
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "noUncheckedSideEffectImports": true,
+    "moduleDetection": "force",
+
+    // Performance
+    "skipLibCheck": true
+  },
+  "ts-node": {
+    "require": ["tsconfig-paths/register"]
+  },
+  "files": ["src/type.d.ts"],
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "dist", "streams"]
+}
