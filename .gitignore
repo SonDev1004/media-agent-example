@@ -4,3 +4,8 @@
 /.idea/
 /dist/**
 /.env
+
+# FFmpeg binaries (quá lớn, không commit)
+binaries/*/ffmpeg
+binaries/*/ffmpeg.exe
+/binaries/
